@@ -1,0 +1,445 @@
+kind: AdaptiveDialog
+modelDescription: "This tool can handle queries like these: book  an appointment, schedule a meeting, make an appointment, set up a booking, reserve a time slot"
+beginDialog:
+  kind: OnRecognizedIntent
+  id: main
+  intent:
+    triggerQueries:
+      - book an appointment
+      - schedule a meeting
+      - make an appointment
+      - set up a booking
+      - reserve a time slot
+      - arrange an appointment
+      - appointment request
+      - I need to book a visit
+      - can I schedule an appointment?
+      - how do I book a session?
+
+  actions:
+    - kind: Question
+      id: Question_CSMtUt
+      variable: Topic.Name
+      prompt: What is your name?
+      entity: PersonNamePrebuiltEntity
+
+    - kind: Question
+      id: Question_5EX21P
+      variable: Topic.AppointmentTime
+      prompt: What is your appointment date & time in format 4/27/2026 12:00:00 PM?
+      entity: DateTimePrebuiltEntity
+
+    - kind: Question
+      id: Question_oewzj4
+      variable: Topic.Department
+      prompt: Which department do you want to book an appointment with?
+      entity:
+        kind: EmbeddedEntity
+        definition:
+          kind: ClosedListEntity
+          optionSetName: DepartmentOptions
+          items:
+            - id: cardiology
+              displayName: Cardiology
+
+            - id: Orthopedic
+              displayName: Orthopedic
+              synonyms:
+                - Orthopedics
+
+            - id: dentistry
+              displayName: Dentistry
+
+            - id: Physiotherapy
+              displayName: Physiotherapy
+
+            - id: Neurology
+              displayName: Neurology
+
+            - id: Gynac
+              displayName: Gynac
+
+            - id: Pediatrician
+              displayName: Pediatrician
+
+    - kind: ConditionGroup
+      id: conditionGroup_hUKxJO
+      conditions:
+        - id: conditionItem_y1Vxej
+          condition: =Topic.Department = DepartmentOptions.cardiology
+
+        - id: conditionItem_gbJFdQ
+          condition: =Topic.Department = DepartmentOptions.Neurology
+
+        - id: conditionItem_8HcFv5
+          condition: =Topic.Department = DepartmentOptions.Gynac
+
+        - id: conditionItem_sfXjWo
+          condition: =Topic.Department = DepartmentOptions.Pediatrician
+
+      elseActions:
+        - kind: ConditionGroup
+          id: conditionGroup_UBXCWZ
+          conditions:
+            - id: conditionItem_e4sepf
+              condition: =Topic.Department = DepartmentOptions.Physiotherapy
+
+          elseActions:
+            - kind: ConditionGroup
+              id: conditionGroup_ubBD6G
+              conditions:
+                - id: conditionItem_bvVgWK
+                  condition: =Topic.Department = DepartmentOptions.dentistry
+
+              elseActions:
+                - kind: ConditionGroup
+                  id: conditionGroup_h5BH7g
+                  conditions:
+                    - id: conditionItem_nNlB7n
+                      condition: =Topic.Department = DepartmentOptions.Orthopedic
+
+    - kind: InvokeConnectorAction
+      id: invokeConnectorAction_cN4WjT
+      input:
+        binding:
+          entityName: cre12_doccappnts
+          item: "={cre12_appointmentdate: Text(Topic.AppointmentTime), cre12_department: Text(Topic.Department), cre12_patientname: Text(Topic.Name)}"
+          organization: https://orgd5f12bcf.crm.dynamics.com
+
+      output:
+        kind: SingleVariableOutputBinding
+        variable: Topic.CreateRecordWithOrganization
+
+      connectionReference: cr4c3_AppntBook.shared_commondataserviceforapps.shared-commondataser-420d5f10-349c-47cb-b982-a48e134a8dad
+      connectionProperties:
+        mode: Invoker
+
+      dynamicInputSchema:
+        properties:
+          entityName:
+            displayName: Table name
+            description: Choose a table
+            nameForModel: create_record_with_organization_entity_name
+            descriptionForModel: "Set this to the entity set name for the Dataverse table in which you are adding the row. Examples: accounts, contacts, incidents, cr3a_customtables."
+            isRequired: true
+            order: 1
+            dynamicValuesConfig:
+              capability: List
+
+            type: String
+
+          item:
+            displayName: Row Item
+            description: Row to create
+            isRequired: true
+            order: 2
+            type:
+              kind: Record
+              properties:
+                cre12_appointmentdate:
+                  displayName: AppointmentTime
+                  isRequired: true
+                  order: 0
+                  type: String
+
+                cre12_department:
+                  displayName: Department
+                  isRequired: true
+                  order: 1
+                  type: String
+
+                cre12_doccappntid:
+                  displayName: DoccAppnt
+                  description: Unique identifier for entity instances
+                  visibility: Advanced
+                  order: 2
+                  type: String
+
+                cre12_patientname:
+                  displayName: PatientName
+                  isRequired: true
+                  order: 5
+                  type: String
+
+                importsequencenumber:
+                  displayName: Import Sequence Number
+                  description: Sequence number of the import that created this record.
+                  visibility: Advanced
+                  order: 3
+                  type: Number
+
+                overriddencreatedon:
+                  displayName: Record Created On
+                  description: Date and time that the record was migrated.
+                  visibility: Advanced
+                  order: 6
+                  type: DateTime
+
+                ownerid@odata.bind:
+                  displayName: Owner (Owners)
+                  description: Owner Id
+                  visibility: Advanced
+                  order: 4
+                  type: String
+
+                statuscode:
+                  displayName: Status Reason
+                  description: Reason for the status of the DoccAppnt
+                  visibility: Advanced
+                  order: 7
+                  dynamicValuesConfig:
+                    capability: List
+
+                  type: Number
+
+                timezoneruleversionnumber:
+                  displayName: Time Zone Rule Version Number
+                  description: For internal use only.
+                  visibility: Advanced
+                  order: 8
+                  type: Number
+
+                utcconversiontimezonecode:
+                  displayName: UTC Conversion Time Zone Code
+                  description: Time zone code that was in use when the record was created.
+                  visibility: Advanced
+                  order: 9
+                  type: Number
+
+          organization:
+            displayName: Environment
+            description: Choose an environment
+            nameForModel: create_record_with_organization_organization
+            descriptionForModel: "Set this to the environment base URL containing the target Dataverse table. You MUST use a URL and NOT environment name. If name is provided, map to correct URL. If you cannot infer the base URL, default to URL of (Current). Examples: https://org12345.crm.dynamics.com/, https://exampleenv.crm.dynamics.com/"
+            isRequired: true
+            order: 0
+            dynamicValuesConfig:
+              capability: List
+
+            type: String
+
+          x-ms-odata-metadata-full:
+            displayName: Return Full Metadata
+            description: The header parameter to customer to opt-in returning full odata metadata in response.
+            nameForModel: create_record_with_organization_x_ms_odata_metadata_full
+            descriptionForModel: Set to true to include full OData metadata in response. False otherwise. If not specified default to false.
+            visibility: Advanced
+            order: 3
+            type: Boolean
+
+      dynamicOutputSchema:
+        kind: Record
+        properties:
+          _createdby_value:
+            displayName: Created By (Value)
+            description: Unique identifier of the user who created the record.
+            visibility: Advanced
+            order: 4
+            type: String
+
+          _createdby_value@Microsoft.Dynamics.CRM.lookuplogicalname:
+            displayName: Created By (Type)
+            description: Unique identifier of the user who created the record.
+            visibility: Advanced
+            order: 3
+            type: String
+
+          _createdonbehalfby_value:
+            displayName: Created By (Delegate) (Value)
+            description: Unique identifier of the delegate user who created the record.
+            visibility: Advanced
+            order: 2
+            type: String
+
+          _createdonbehalfby_value@Microsoft.Dynamics.CRM.lookuplogicalname:
+            displayName: Created By (Delegate) (Type)
+            description: Unique identifier of the delegate user who created the record.
+            visibility: Advanced
+            order: 1
+            type: String
+
+          _modifiedby_value:
+            displayName: Modified By (Value)
+            description: Unique identifier of the user who modified the record.
+            visibility: Advanced
+            order: 12
+            type: String
+
+          _modifiedby_value@Microsoft.Dynamics.CRM.lookuplogicalname:
+            displayName: Modified By (Type)
+            description: Unique identifier of the user who modified the record.
+            visibility: Advanced
+            order: 11
+            type: String
+
+          _modifiedonbehalfby_value:
+            displayName: Modified By (Delegate) (Value)
+            description: Unique identifier of the delegate user who modified the record.
+            visibility: Advanced
+            order: 10
+            type: String
+
+          _modifiedonbehalfby_value@Microsoft.Dynamics.CRM.lookuplogicalname:
+            displayName: Modified By (Delegate) (Type)
+            description: Unique identifier of the delegate user who modified the record.
+            visibility: Advanced
+            order: 9
+            type: String
+
+          _ownerid_value:
+            displayName: Owner (Value)
+            description: Owner Id
+            visibility: Advanced
+            order: 16
+            type: String
+
+          _ownerid_value@Microsoft.Dynamics.CRM.lookuplogicalname:
+            displayName: Owner (Type)
+            description: Owner Id
+            visibility: Advanced
+            order: 15
+            type: String
+
+          _owningbusinessunit_value:
+            displayName: Owning Business Unit (Value)
+            description: Unique identifier for the business unit that owns the record
+            visibility: Advanced
+            order: 18
+            type: String
+
+          _owningbusinessunit_value@Microsoft.Dynamics.CRM.lookuplogicalname:
+            displayName: Owning Business Unit (Type)
+            description: Unique identifier for the business unit that owns the record
+            visibility: Advanced
+            order: 17
+            type: String
+
+          _owningteam_value:
+            displayName: Owning Team (Value)
+            description: Unique identifier for the team that owns the record.
+            visibility: Advanced
+            order: 20
+            type: String
+
+          _owningteam_value@Microsoft.Dynamics.CRM.lookuplogicalname:
+            displayName: Owning Team (Type)
+            description: Unique identifier for the team that owns the record.
+            visibility: Advanced
+            order: 19
+            type: String
+
+          _owninguser_value:
+            displayName: Owning User (Value)
+            description: Unique identifier for the user that owns the record.
+            visibility: Advanced
+            order: 22
+            type: String
+
+          _owninguser_value@Microsoft.Dynamics.CRM.lookuplogicalname:
+            displayName: Owning User (Type)
+            description: Unique identifier for the user that owns the record.
+            visibility: Advanced
+            order: 21
+            type: String
+
+          "@odata.id":
+            displayName: OData Id
+            description: OData row id
+            order: 14
+            type: String
+
+          cre12_appointmentdate:
+            displayName: AppointmentTime
+            order: 0
+            type: String
+
+          cre12_department:
+            displayName: Department
+            order: 6
+            type: String
+
+          cre12_doccappntid:
+            displayName: DoccAppnt
+            description: Unique identifier for entity instances
+            visibility: Advanced
+            order: 7
+            type: String
+
+          cre12_patientname:
+            displayName: PatientName
+            order: 23
+            type: String
+
+          createdon:
+            displayName: Created On
+            description: Date and time when the record was created.
+            visibility: Advanced
+            order: 5
+            type: DateTime
+
+          importsequencenumber:
+            displayName: Import Sequence Number
+            description: Sequence number of the import that created this record.
+            visibility: Advanced
+            order: 8
+            type: Number
+
+          modifiedon:
+            displayName: Modified On
+            description: Date and time when the record was modified.
+            visibility: Advanced
+            order: 13
+            type: DateTime
+
+          overriddencreatedon:
+            displayName: Record Created On
+            description: Date and time that the record was migrated.
+            visibility: Advanced
+            order: 24
+            type: DateTime
+
+          statecode:
+            displayName: Status
+            description: Status of the DoccAppnt
+            visibility: Advanced
+            order: 25
+            dynamicValuesConfig:
+              capability: List
+
+            type: Number
+
+          statuscode:
+            displayName: Status Reason
+            description: Reason for the status of the DoccAppnt
+            visibility: Advanced
+            order: 26
+            dynamicValuesConfig:
+              capability: List
+
+            type: Number
+
+          timezoneruleversionnumber:
+            displayName: Time Zone Rule Version Number
+            description: For internal use only.
+            visibility: Advanced
+            order: 27
+            type: Number
+
+          utcconversiontimezonecode:
+            displayName: UTC Conversion Time Zone Code
+            description: Time zone code that was in use when the record was created.
+            visibility: Advanced
+            order: 28
+            type: Number
+
+          versionnumber:
+            displayName: Version Number
+            description: Version Number
+            visibility: Advanced
+            order: 29
+            type: Number
+
+      operationId: CreateRecordWithOrganization
+
+inputType: {}
+outputType: {}
