@@ -1,0 +1,23 @@
+﻿# Import the test cases you want to use to test your agent,
+#,
+# Limitations,
+# - maximum of 100 questions,
+# - maximum 500 characters per question including spaces,
+#,
+# Imported columns,
+# question - User question that the agent will answer.,
+"# expectedResponse - Expected responses to run match, similarity and compare meaning test cases.",
+#,
+# Test methods,
+# - Test methods are not included in this template. You can configure test methods after importing the test cases.,
+"# - Initially, the default test method will be added to the imported test set.",
+#,
+"# For more information, see the documentation.",
+#,
+question,expectedResponse
+Want to cancel my appointment,This feature is not available yet
+Want to cancel my booking,This feature is not available yet
+Want to cancel my meeting,This feature is not available yet
+Want to check by appointment,This feature is not available yet
+Want to check by booking,This feature is not available yet
+Want to check by meeting,This feature is not available yet
